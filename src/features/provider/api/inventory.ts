@@ -49,14 +49,18 @@ export async function addInventory(params: {
 
   // 1) buscar o crear la oferta
   let offerId: string;
-  const { data: existing } = await supabase
-    .from('provider_offers')
-    .select('id')
-    .eq('provider_id', providerId)
-    .eq('product_id', productId)
-    .eq('duration_id', durationId)
-    .maybeSingle();
+const { data: existing, error: searchError } = await supabase
+  .from('provider_offers')
+  .select('id')
+  .eq('provider_id', providerId)
+  .eq('product_id', productId)
+  .eq('duration_id', durationId)
+  .maybeSingle();
 
+if (searchError) {
+  console.error('Error buscando oferta:', searchError);
+  throw searchError;
+}
   if (existing) {
     offerId = existing.id;
     await supabase.from('provider_offers').update({ price }).eq('id', offerId);

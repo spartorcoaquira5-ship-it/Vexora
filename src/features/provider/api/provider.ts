@@ -2,9 +2,28 @@ import { supabase } from '@/shared/lib/supabaseClient';
 import type { Provider } from '@/shared/types/db';
 
 export async function getMyProvider(): Promise<Provider> {
-  const { data: auth } = await supabase.auth.getUser();
-  const { data, error } = await supabase.from('providers').select('*').eq('id', auth.user!.id).single();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+
+  if (authError) throw authError;
+
+  if (!auth.user) {
+    throw new Error('No hay una sesión activa.');
+  }
+
+  const { data, error } = await supabase
+    .from('providers')
+    .select('*')
+    .eq('id', auth.user.id)
+    .maybeSingle();
+
   if (error) throw error;
+
+  if (!data) {
+    throw new Error(
+      'No existe un perfil de proveedor asociado a este usuario.'
+    );
+  }
+
   return data as Provider;
 }
 
